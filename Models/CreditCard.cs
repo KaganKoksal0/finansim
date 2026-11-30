@@ -23,5 +23,10 @@ namespace Finansim.Models
         public DateTime? StatementDate { get; set; }
 
         public DateTime? PaymentDate { get; set; }
+   // Bu kartın belirtilen son ödeme tarihinde ödenecek tutarı.
+public decimal PaymentAmount { get; set; }
+   
     }
+
 }
+

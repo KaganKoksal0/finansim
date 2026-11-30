@@ -1,0 +1,1320 @@
+@using Microsoft.JSInterop
+
+@using Finansim.Services
+
+@inject IJSRuntime JS
+
+@inject NavigationManager Nav
+
+@inject LocalizationService L
+
+
+
+<button type="button" class="guide-launcher" @onclick="OpenGuideAsync">
+
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+
+        <path d="M9 18h6" />
+
+        <path d="M10 21h4" />
+
+        <path d="M8.6 14.7A6 6 0 1 1 15.4 14.7c-.8.6-1.3 1.5-1.4 2.3h-4c-.1-.8-.6-1.7-1.4-2.3Z" />
+
+        <path d="M10 17h4" />
+
+    </svg>
+
+    <span>@L.T("Kullanım Rehberi", "User Guide")</span>
+
+</button>
+
+
+
+@if (showGuide)
+
+{
+
+
+
+    <section class="guide-tour-card"
+
+             role="dialog"
+
+             aria-modal="false">
+
+
+
+        <div class="guide-card-header">
+
+            <div>
+
+                <span class="guide-brand">FINANSIM.</span>
+
+                <span class="guide-step-count">
+
+                    @($"{currentStep + 1} / {Steps.Length}")
+
+                </span>
+
+            </div>
+
+
+
+            <button type="button"
+
+                    class="guide-close"
+
+                    @onclick="CompleteGuideAsync">
+
+                ×
+
+            </button>
+
+        </div>
+
+
+
+        <div class="guide-progress-track">
+
+            <div class="guide-progress-fill"
+
+                 style="@($"width:{ProgressPercent}%")">
+
+            </div>
+
+        </div>
+
+
+
+        <div class="guide-card-content">
+
+
+
+            <span class="guide-page-label">
+
+                @CurrentStep.PageLabel
+
+            </span>
+
+
+
+            <h2>@CurrentStep.Title</h2>
+
+
+
+            <p>@CurrentStep.Description</p>
+
+
+
+            <div class="guide-action-box">
+
+                <strong>@L.T("Buradan:", "From here:")</strong>
+
+                <span>@CurrentStep.Action</span>
+
+            </div>
+
+
+
+        </div>
+
+
+
+        <div class="guide-card-footer">
+
+
+
+            <button type="button"
+
+                    class="guide-skip"
+
+                    @onclick="CompleteGuideAsync">
+
+                @L.T("Kılavuzu Atla", "Skip Guide")
+
+            </button>
+
+
+
+            <div class="guide-buttons">
+
+
+
+                @if (currentStep > 0)
+
+                {
+
+                    <button type="button"
+
+                            class="guide-previous"
+
+                            @onclick="PreviousStepAsync">
+
+                        @L.T("Geri", "Back")
+
+                    </button>
+
+                }
+
+
+
+                <button type="button"
+
+                        class="guide-next"
+
+                        @onclick="NextStepAsync">
+
+
+
+                    @(currentStep == Steps.Length - 1
+
+                        ? L.T("Tamamla", "Finish")
+
+                        : L.T("Sonraki", "Next"))
+
+
+
+                    @if (currentStep != Steps.Length - 1)
+
+                    {
+
+                        <span>→</span>
+
+                    }
+
+                </button>
+
+
+
+            </div>
+
+        </div>
+
+
+
+    </section>
+
+}
+
+
+
+@code {
+
+
+
+    private const string CompletedKey = "finansim-guided-tour-completed-v1";
+
+    private const string StepKey = "finansim-guided-tour-step-v1";
+
+
+
+    private bool showGuide;
+
+    private int currentStep;
+    private string? lastHighlightedTarget;
+
+
+
+    private sealed record GuideStep(
+
+        string Route,
+
+        string Target,
+
+        string PageLabel,
+
+        string Title,
+
+        string Description,
+
+        string Action
+
+    );
+
+
+
+    private GuideStep[] Steps => new[]
+
+{
+
+    // 1 - Ayarlar
+
+    new GuideStep(
+
+        "/",
+
+        "#guide-home-settings",
+
+        L.T("ANA SAYFA", "HOME"),
+
+        L.T("Finansim'e hoş geldin!", "Welcome to Finansim!"),
+
+        L.T(
+
+            "Önce banka hesaplarını ve kredi kartlarını tanımlayacağız.",
+
+            "First, we will set up your bank accounts and credit cards."
+
+        ),
+
+        L.T(
+
+            "Başlamak için sağ üstteki Ayarlar düğmesine git.",
+
+            "To begin, go to the Settings button at the top."
+
+        )
+
+    ),
+
+
+
+    // 2 - Banka hesapları
+
+    new GuideStep(
+
+        "/settings",
+
+        "#guide-bank-section",
+
+        L.T("AYARLAR / BANKA HESAPLARI", "SETTINGS / BANK ACCOUNTS"),
+
+        L.T("Banka hesabını buradan ekle.", "Add your bank account here."),
+
+        L.T(
+
+            "Hesap adı, başlangıç bakiyesi ve minimum bakiye bilgilerini buradan yönetebilirsin.",
+
+            "You can manage your account name, starting balance, and minimum balance here."
+
+        ),
+
+        L.T(
+
+            "Hesap bilgilerini gir. Birden fazla banka hesabın varsa Banka Hesabı Ekle düğmesini kullan.",
+
+            "Enter your account details. Use Add Bank Account if you have multiple accounts."
+
+        )
+
+    ),
+
+
+
+   // 3 - Kredi kartları
+
+new GuideStep(
+
+    "/settings",
+
+    "#guide-card-section",
+
+    L.T("AYARLAR / KREDİ KARTLARI", "SETTINGS / CREDIT CARDS"),
+
+    L.T("Kredi kartlarını buradan tanımla.", "Set up your credit cards here."),
+
+    L.T(
+
+        "Kart adı, toplam limit, başlangıç borcu, hesap kesim tarihi ve son ödeme tarihi bu bölümde bulunur.",
+
+        "This section contains the card name, total limit, starting debt, statement date, and payment due date."
+
+    ),
+
+    L.T(
+
+        "Banka hesaplarında olduğu gibi kart bilgilerini de ayrı ayrı girebilir ve Kredi Kartı Ekle düğmesiyle yeni kart tanımlayabilirsin.",
+
+        "Just like bank accounts, you can enter each card separately and add more using Add Credit Card."
+
+    )
+
+),
+
+
+
+    // 4 - Birikim
+
+    new GuideStep(
+
+        "/settings",
+
+        "#guide-savings-section",
+
+        L.T("AYARLAR / BİRİKİM HEDEFİ", "SETTINGS / SAVINGS GOAL"),
+
+        L.T("Birikim hedefini belirle.", "Set your savings goal."),
+
+        L.T(
+
+            "Mevcut birikimini ve ulaşmak istediğin hedef tutarı buradan gir.",
+
+            "Enter your current savings and your target amount here."
+
+        ),
+
+        L.T(
+
+            "Birikim durumunu ve hedefe ne kadar yaklaştığını ana sayfadan takip edebilirsin.",
+
+            "You can track your savings and progress toward your goal on the home page."
+
+        )
+
+    ),
+
+
+
+    // 5 - Yedekleme
+
+    new GuideStep(
+
+        "/settings",
+
+        "#guide-backup-section",
+
+        L.T("AYARLAR / VERİ YEDEKLEME", "SETTINGS / DATA BACKUP"),
+
+        L.T("Verilerini yedeklemeyi unutma.", "Remember to back up your data."),
+
+        L.T(
+
+            "Banka hesapların, kartların, işlemlerin ve ayarların tek bir JSON dosyasına kaydedilebilir.",
+
+            "Your bank accounts, cards, transactions, and settings can be saved in one JSON file."
+
+        ),
+
+        L.T(
+
+            "Yedek Oluştur ve İndir düğmesini kullan. Yedek dosyası şifrelenmediği için güvenli sakla.",
+
+            "Use Create and Download Backup. Keep the file safe because it is not encrypted."
+
+        )
+
+    ),
+
+
+
+    // 6 - Ana sayfadan İşlemler sayfasına geçiş
+
+    new GuideStep(
+
+        "/",
+
+        "#guide-home-transactions",
+
+        L.T("ANA SAYFA / İŞLEMLER", "HOME / TRANSACTIONS"),
+
+        L.T("İşlemler sayfasına buradan geç.", "Open the Transactions page from here."),
+
+        L.T(
+
+            "Gelir, gider, kredi kartı ödemesi ve birikim hareketlerini kaydetmek için İşlemler sayfasını kullanabilirsin.",
+
+            "Use the Transactions page to record income, expenses, credit card payments, and savings movements."
+
+        ),
+
+        L.T(
+
+            "Ana sayfanın üst kısmındaki İşlemler düğmesini incele. Sonraki adıma geçtiğinde işlem formuna gideceğiz.",
+
+            "Find the Transactions button near the top of the home page. In the next step, we will open the transaction form."
+
+        )
+
+    ),
+
+
+
+    // 7 - İşlemler: tür
+
+    new GuideStep(
+
+        "/transactions",
+
+        "#guide-transaction-type",
+
+        L.T("İŞLEMLER / İŞLEM TÜRÜ", "TRANSACTIONS / TYPE"),
+
+        L.T("Önce işlem türünü seç.", "First, choose the transaction type."),
+
+        L.T(
+
+            "Gider, gelir, kredi kartı ödemesi veya birikim hareketi kaydedebilirsin.",
+
+            "You can record an expense, income, credit card payment, or savings movement."
+
+        ),
+
+        L.T(
+
+            "Yapacağın işlemin türünü bu listeden seç.",
+
+            "Choose the type of transaction from this list."
+
+        )
+
+    ),
+
+
+
+    // 7 - Açıklama
+
+    new GuideStep(
+
+        "/transactions",
+
+        "#guide-transaction-description",
+
+        L.T("İŞLEMLER / AÇIKLAMA", "TRANSACTIONS / DESCRIPTION"),
+
+        L.T("İşlemini isimlendir.", "Describe your transaction."),
+
+        L.T(
+
+            "Harcamanın veya gelirinin ne olduğunu buraya yaz.",
+
+            "Enter what the expense or income was for."
+
+        ),
+
+        L.T(
+
+            "Örneğin Market alışverişi, Maaş veya Elektrik faturası yazabilirsin.",
+
+            "For example, Groceries, Salary, or Electricity Bill."
+
+        )
+
+    ),
+
+
+
+    // 8 - Tutar
+
+    new GuideStep(
+
+        "/transactions",
+
+        "#guide-transaction-amount",
+
+        L.T("İŞLEMLER / TUTAR", "TRANSACTIONS / AMOUNT"),
+
+        L.T("İşlem tutarını gir.", "Enter the transaction amount."),
+
+        L.T(
+
+            "Yaptığın harcamanın veya elde ettiğin gelirin tutarını buraya yaz.",
+
+            "Enter the amount you spent or received."
+
+        ),
+
+        L.T(
+
+            "Ondalık tutarları da girebilirsin. Örneğin 125,50 TL.",
+
+            "You can also enter decimal amounts, for example 125.50 TRY."
+
+        )
+
+    ),
+
+
+
+    // 9 - Kategori
+
+    new GuideStep(
+
+        "/transactions",
+
+        "#guide-transaction-category",
+
+        L.T("İŞLEMLER / KATEGORİ", "TRANSACTIONS / CATEGORY"),
+
+        L.T("Harcamana kategori seç.", "Choose an expense category."),
+
+        L.T(
+
+            "Yemek, market, ulaşım, eğlence ve faturalar gibi kategoriler harcamalarını sınıflandırır.",
+
+            "Categories such as food, groceries, transport, entertainment, and bills organize your expenses."
+
+        ),
+
+        L.T(
+
+            "Bu alan gider işlemlerinde görünür. Harcamanın uygun kategorisini seç.",
+
+            "This field appears for expense transactions. Choose the appropriate category."
+
+        )
+
+    ),
+
+
+
+    // 10 - Ödeme yöntemi
+
+    new GuideStep(
+
+        "/transactions",
+
+        "#guide-transaction-payment-method",
+
+        L.T("İŞLEMLER / ÖDEME YÖNTEMİ", "TRANSACTIONS / PAYMENT METHOD"),
+
+        L.T("Nasıl ödeme yaptığını seç.", "Choose how you paid."),
+
+        L.T(
+
+            "Harcamayı banka hesabından mı yoksa kredi kartından mı yaptığını burada belirlersin.",
+
+            "Choose whether the expense was paid from a bank account or with a credit card."
+
+        ),
+
+        L.T(
+
+            "Kredi Kartı seçersen kart seçme alanı, Banka Hesabı seçersen banka hesabı alanı kullanılır.",
+
+            "Selecting Credit Card shows the card selector; selecting Bank Account shows the bank selector."
+
+        )
+
+    ),
+
+
+
+    // 11 - Hesap veya kart
+
+    new GuideStep(
+
+        "/transactions",
+
+        "#guide-transaction-account",
+
+        L.T("İŞLEMLER / HESAP VEYA KART", "TRANSACTIONS / ACCOUNT OR CARD"),
+
+        L.T("İşlemin bağlı olduğu hesabı seç.", "Select the account for the transaction."),
+
+        L.T(
+
+            "Seçtiğin işlem türüne ve ödeme yöntemine göre banka hesabı veya kredi kartı seçmen istenir.",
+
+            "Depending on the transaction type and payment method, you will select a bank account or credit card."
+
+        ),
+
+        L.T(
+
+            "İşlemin hangi hesabı veya kartı etkilediğini doğru seçmen hesaplamaların doğru olması için önemlidir.",
+
+            "Selecting the correct account or card is important for accurate calculations."
+
+        )
+
+    ),
+
+
+
+    // 12 - Tarih
+
+    new GuideStep(
+
+        "/transactions",
+
+        "#guide-transaction-date",
+
+        L.T("İŞLEMLER / TARİH", "TRANSACTIONS / DATE"),
+
+        L.T("İşlem tarihini belirle.", "Set the transaction date."),
+
+        L.T(
+
+            "İşlemin gerçekleştiği tarihi buradan seçebilirsin.",
+
+            "Choose the date on which the transaction took place."
+
+        ),
+
+        L.T(
+
+            "Geçmiş tarihli işlemlerini de kaydedebilirsin.",
+
+            "You can also record transactions from previous dates."
+
+        )
+
+    ),
+
+
+
+    // 13 - Kaydet ve geçmiş
+
+    new GuideStep(
+
+        "/transactions",
+
+        "#guide-transaction-save",
+
+        L.T("İŞLEMLER / KAYDETME", "TRANSACTIONS / SAVE"),
+
+        L.T("İşlemini kaydet.", "Save your transaction."),
+
+        L.T(
+
+            "İşlem Ekle düğmesiyle yeni kaydını oluşturabilirsin. Daha önce eklediklerin aşağıdaki işlem geçmişinde görünür.",
+
+            "Use Add Transaction to create a record. Previous transactions appear in the history below."
+
+        ),
+
+        L.T(
+
+            "İşlemlerini düzenleyebilir, silebilir, arayabilir ve tarihe göre filtreleyebilirsin.",
+
+            "You can edit, delete, search, and filter your transactions by date."
+
+        )
+
+    ),
+
+
+
+    // 14 - Ana sayfa: aylık özet
+
+    new GuideStep(
+
+        "/",
+
+        "#guide-home-summary",
+
+        L.T("ANA SAYFA / AYLIK ÖZET", "HOME / MONTHLY SUMMARY"),
+
+        L.T("Aylık gelir-gider dengen burada.", "Your monthly balance is here."),
+
+        L.T(
+
+            "Bu alan, ay boyunca gelen ve giden parayı karşılaştırır ve aylık net dengeni gösterir.",
+
+            "This area compares your monthly income and expenses and shows your net balance."
+
+        ),
+
+        L.T(
+
+            "Gelir ve harcama durumunu buradan takip et.",
+
+            "Use this area to track your income and spending."
+
+        )
+
+    ),
+
+
+
+    // 15 - Hesap kesim tahmini
+
+    new GuideStep(
+
+        "/",
+
+        "#guide-home-spending-plan",
+
+        L.T("ANA SAYFA / HARCAMA PLANI", "HOME / SPENDING PLAN"),
+
+        L.T("Hesap kesimine kadar olan tahminlerini gör.", "View your estimates until the statement date."),
+
+        L.T(
+
+            "Hesap kesimine kalan süre, güvenli harcama bütçesi, günlük harcama limiti ve tahmini birikim burada gösterilir.",
+
+            "This area shows time until the statement date, safe spending budget, daily spending limit, and estimated savings."
+
+        ),
+
+        L.T(
+
+            "Bu değerleri planlama amacıyla kullan; sonuçlar girdiğin finansal bilgilere bağlıdır.",
+
+            "Use these values for planning; the results depend on the financial information you enter."
+
+        )
+
+    ),
+
+
+
+    // 16 - Özet kartları
+
+    new GuideStep(
+
+        "/",
+
+        "#guide-home-finance-cards",
+
+        L.T("ANA SAYFA / FİNANSAL KARTLAR", "HOME / FINANCIAL CARDS"),
+
+        L.T("Genel durumunu hızlıca gör.", "Get a quick overview."),
+
+        L.T(
+
+            "Banka bakiyesi, kullanılabilir kredi kartı limiti, aylık gelir ve harcamaların bu kartlarda özetlenir.",
+
+            "Your bank balance, available credit, monthly income, and expenses are summarized in these cards."
+
+        ),
+
+        L.T(
+
+            "Rakamlar değiştikçe kartlardaki özetler de güncellenir.",
+
+            "These summaries update as your financial information changes."
+
+        )
+
+    ),
+
+
+
+    // 17 - Banka hesapları
+
+    new GuideStep(
+
+        "/",
+
+        "#guide-home-bank-accounts",
+
+        L.T("ANA SAYFA / BANKA HESAPLARI", "HOME / BANK ACCOUNTS"),
+
+        L.T("Hesaplarını ayrı ayrı takip et.", "Track each bank account."),
+
+        L.T(
+
+            "Her hesabın adını, minimum bakiyesini ve güncel bakiyesini burada görebilirsin.",
+
+            "Here you can see each account's name, minimum balance, and current balance."
+
+        ),
+
+        L.T(
+
+            "Birden fazla banka hesabın varsa hepsi ayrı satırlarda görünür.",
+
+            "If you have multiple bank accounts, each one appears on a separate row."
+
+        )
+
+    ),
+
+
+
+    // 18 - Kredi kartları
+
+    new GuideStep(
+
+        "/",
+
+        "#guide-home-credit-cards",
+
+        L.T("ANA SAYFA / KREDİ KARTLARI", "HOME / CREDIT CARDS"),
+
+        L.T("Kart borçlarını ve limitlerini takip et.", "Track your card debts and limits."),
+
+        L.T(
+
+            "Her kartın borcunu, toplam limitini, kullanılabilir limitini ve limit kullanım oranını görebilirsin.",
+
+            "You can see each card's debt, total limit, available credit, and credit usage."
+
+        ),
+
+        L.T(
+
+            "Kart bilgilerini değiştirmek için Ayarlar sayfasını kullan.",
+
+            "Use the Settings page to update your card information."
+
+        )
+
+    ),
+
+
+
+    // 19 - Günlük harcamalar
+
+    new GuideStep(
+
+        "/",
+
+        "#guide-home-today-expenses",
+
+        L.T("ANA SAYFA / BUGÜNKÜ HARCAMALAR", "HOME / TODAY'S EXPENSES"),
+
+        L.T("Bugün ne kadar harcadığını gör.", "See how much you spent today."),
+
+        L.T(
+
+            "Bugünkü gider işlemlerinin toplamı burada görünür.",
+
+            "The total of today's expense transactions appears here."
+
+        ),
+
+        L.T(
+
+            "İşlem ekledikçe bu değer güncellenir.",
+
+            "This value updates as you add transactions."
+
+        )
+
+    ),
+
+
+
+    // 20 - Son ödeme tarihi
+
+    new GuideStep(
+
+        "/",
+
+        "#guide-home-payment-date",
+
+        L.T("ANA SAYFA / SON ÖDEME TARİHİ", "HOME / PAYMENT DUE DATE"),
+
+        L.T("Kart ödemene kalan süreyi takip et.", "Track time remaining until card payment."),
+
+        L.T(
+
+            "Yaklaşan son ödeme tarihini ve bu tarihe kalan gün sayısını burada görebilirsin.",
+
+            "You can see the upcoming payment due date and the number of days remaining here."
+
+        ),
+
+        L.T(
+
+            "Doğru sonuç için kartının son ödeme tarihini Ayarlar bölümünde güncel tut.",
+
+            "Keep your card's payment due date updated in Settings for accurate results."
+
+        )
+
+    ),
+
+
+
+    // 21 - Günlük harcanabilir tutar
+
+    new GuideStep(
+
+        "/",
+
+        "#guide-daily-spendable",
+
+        L.T("ANA SAYFA / GÜNLÜK HARCANABİLİR TUTAR", "HOME / DAILY SPENDABLE AMOUNT"),
+
+        L.T("Günlük bütçeni takip et.", "Track your daily budget."),
+
+        L.T(
+
+            "Banka bakiyen, minimum bakiyelerin, kart borçların ve yaklaşan ödeme tarihin dikkate alınarak günlük harcanabilir tutar hesaplanır.",
+
+            "Your daily spendable amount is calculated using your bank balance, minimum balances, card debts, and upcoming payment date."
+
+        ),
+
+        L.T(
+
+            "Bu tutarı günlük planlama için kullan. Gerçek harcamalarını kaydetmeye devam et.",
+
+            "Use this amount for daily planning and keep recording your actual expenses."
+
+        )
+
+    ),
+
+
+
+    // 22 - Birikim
+
+    new GuideStep(
+
+        "/",
+
+        "#guide-home-savings",
+
+        L.T("ANA SAYFA / BİRİKİM", "HOME / SAVINGS"),
+
+        L.T("Birikim hedefindeki ilerlemeyi gör.", "Track your savings progress."),
+
+        L.T(
+
+            "Mevcut birikimini, hedef tutarını ve hedefinin yüzde kaçını tamamladığını burada görebilirsin.",
+
+            "Here you can see your current savings, target amount, and percentage of your goal completed."
+
+        ),
+
+        L.T(
+
+            "Birikim eklemek veya çekmek için İşlemler sayfasındaki birikim işlem türlerini kullan.",
+
+            "Use the savings transaction types on the Transactions page to add or withdraw savings."
+
+        )
+
+    ),
+
+
+
+    // 23 - Son işlemler ve bitiş
+
+    new GuideStep(
+
+        "/",
+
+        "#guide-home-recent-transactions",
+
+        L.T("ANA SAYFA / SON İŞLEMLER", "HOME / RECENT TRANSACTIONS"),
+
+        L.T("Son işlemlerin burada.", "Your recent transactions are here."),
+
+        L.T(
+
+            "En son kaydettiğin finansal hareketler ana sayfanın alt kısmında görünür.",
+
+            "Your most recently recorded financial activity appears near the bottom of the home page."
+
+        ),
+
+        L.T(
+
+            "Kılavuzu tamamladığında burada, ana sayfada kalacaksın. İstediğin zaman ampul düğmesinden tekrar açabilirsin.",
+
+            "When you finish the guide, you will remain here on the home page. You can reopen it anytime using the lightbulb button."
+
+        )
+
+    )
+
+};
+
+    private GuideStep CurrentStep => Steps[currentStep];
+
+
+
+    private int ProgressPercent =>
+
+        (currentStep + 1) * 100 / Steps.Length;
+
+
+
+    private string CurrentPath
+
+    {
+
+        get
+
+        {
+
+            string path = Nav.ToBaseRelativePath(Nav.Uri)
+
+                .Split('?', '#')[0]
+
+                .Trim('/');
+
+
+
+            return string.IsNullOrEmpty(path) ? "/" : "/" + path;
+
+        }
+
+    }
+
+
+
+    private int highlightRequestVersion;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            try
+            {
+                string? completed = await JS.InvokeAsync<string?>("localStorage.getItem", CompletedKey);
+
+                if (completed != "true")
+                {
+                    string? savedStep = await JS.InvokeAsync<string?>("localStorage.getItem", StepKey);
+
+                    if (int.TryParse(savedStep, out int step))
+                        currentStep = Math.Clamp(step, 0, Steps.Length - 1);
+
+                    showGuide = true;
+                }
+            }
+            catch
+            {
+                showGuide = true;
+                currentStep = 0;
+            }
+
+            if (showGuide && CurrentPath != CurrentStep.Route)
+            {
+                await ClearGuideOverlayAsync();
+                await SaveStepAsync();
+                Nav.NavigateTo(CurrentStep.Route);
+                return;
+            }
+
+            if (!showGuide)
+            {
+                await ClearGuideOverlayAsync();
+                return;
+            }
+
+            // Render the guide card first, then highlight the page target.
+            await InvokeAsync(StateHasChanged);
+            await HighlightCurrentStepAsync();
+            return;
+        }
+
+        if (!showGuide)
+        {
+            await ClearGuideOverlayAsync();
+            return;
+        }
+
+        await HighlightCurrentStepAsync();
+    }
+
+    private async Task HighlightCurrentStepAsync()
+    {
+        string target = CurrentStep.Target;
+
+        if (string.Equals(lastHighlightedTarget, target, StringComparison.Ordinal))
+            return;
+
+        int requestVersion = ++highlightRequestVersion;
+
+        // The first render after navigation can happen before the page layout
+        // and Blazor form controls have finished settling. Retry automatically.
+        for (int attempt = 0; attempt < 4; attempt++)
+        {
+            if (requestVersion != highlightRequestVersion ||
+                !showGuide ||
+                CurrentPath != CurrentStep.Route ||
+                !string.Equals(CurrentStep.Target, target, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            await Task.Delay(attempt == 0 ? 350 : 500);
+
+            if (requestVersion != highlightRequestVersion ||
+                !showGuide ||
+                CurrentPath != CurrentStep.Route ||
+                !string.Equals(CurrentStep.Target, target, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            try
+            {
+                bool highlighted = await JS.InvokeAsync<bool>("finansimGuide.highlight", target);
+
+                if (requestVersion != highlightRequestVersion)
+                    return;
+
+                if (highlighted)
+                {
+                    lastHighlightedTarget = target;
+                    return;
+                }
+            }
+            catch
+            {
+                // A later retry may succeed once the destination page is ready.
+            }
+        }
+
+        if (requestVersion == highlightRequestVersion)
+            lastHighlightedTarget = null;
+    }
+
+    private async Task ClearGuideOverlayAsync()
+    {
+        highlightRequestVersion++;
+        lastHighlightedTarget = null;
+
+        try
+        {
+            await JS.InvokeVoidAsync("finansimGuide.clear");
+        }
+        catch
+        {
+            // JS henüz yüklenmediyse rehberin geri kalanı çalışmaya devam eder.
+        }
+    }
+
+private async Task OpenGuideAsync()
+{
+    currentStep = 0;
+    showGuide = true;
+    await ClearGuideOverlayAsync();
+
+    try
+    {
+        await JS.InvokeVoidAsync("localStorage.removeItem", CompletedKey);
+    }
+    catch { }
+
+    await SaveStepAsync();
+
+    if (CurrentPath != CurrentStep.Route)
+    {
+        await ClearGuideOverlayAsync();
+        Nav.NavigateTo(CurrentStep.Route);
+    }
+    else
+    {
+        await InvokeAsync(StateHasChanged);
+    }
+}
+
+private async Task NextStepAsync()
+{
+    if (currentStep >= Steps.Length - 1)
+    {
+        await CompleteGuideAsync();
+        return;
+    }
+
+    currentStep++;
+    lastHighlightedTarget = null;
+    await SaveStepAsync();
+
+    if (CurrentPath != CurrentStep.Route)
+    {
+        await ClearGuideOverlayAsync();
+        Nav.NavigateTo(CurrentStep.Route);
+        return;
+    }
+
+    await InvokeAsync(StateHasChanged);
+}
+
+private async Task PreviousStepAsync()
+{
+    if (currentStep <= 0)
+        return;
+
+    currentStep--;
+    lastHighlightedTarget = null;
+    await SaveStepAsync();
+
+    if (CurrentPath != CurrentStep.Route)
+    {
+        await ClearGuideOverlayAsync();
+        Nav.NavigateTo(CurrentStep.Route);
+    }
+    else
+    {
+        await InvokeAsync(StateHasChanged);
+    }
+}
+
+private async Task SaveStepAsync()
+
+    {
+
+        try
+
+        {
+
+            await JS.InvokeVoidAsync(
+
+                "localStorage.setItem",
+
+                StepKey,
+
+                currentStep.ToString()
+
+            );
+
+        }
+
+        catch { }
+
+    }
+
+
+
+private async Task CompleteGuideAsync()
+
+{
+
+    showGuide = false;
+    await ClearGuideOverlayAsync();
+
+    try
+
+    {
+
+        await JS.InvokeVoidAsync(
+
+            "localStorage.setItem",
+
+            CompletedKey,
+
+            "true"
+
+        );
+
+
+
+        await JS.InvokeVoidAsync(
+
+            "localStorage.removeItem",
+
+            StepKey
+
+        );
+
+
+
+        await JS.InvokeVoidAsync("finansimGuide.clear");
+
+    }
+
+    catch
+
+    {
+
+    }
+
+
+
+    if (CurrentPath != "/")
+
+    {
+
+        Nav.NavigateTo("/");
+
+        return;
+
+    }
+
+
+
+    await InvokeAsync(StateHasChanged);
+
+}
+
+}

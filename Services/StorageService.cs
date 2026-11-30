@@ -17,23 +17,41 @@ namespace Finansim.Services
             _js = js;
         }
 
+        // Veri kaydetme
         public async Task SaveAsync<T>(string key, T data)
         {
             string json = JsonSerializer.Serialize(data, _options);
 
-            await _js.InvokeVoidAsync(
-                "financeStorage.save",
-                key,
-                json
-            );
+            try
+            {
+                await _js.InvokeVoidAsync(
+                    "financeStorage.save",
+                    key,
+                    json
+                );
+            }
+            catch (JSException)
+            {
+                throw;
+            }
         }
 
+        // Veri yükleme
         public async Task<T?> LoadAsync<T>(string key)
         {
-            string? json = await _js.InvokeAsync<string?>(
-                "financeStorage.load",
-                key
-            );
+            string? json;
+
+            try
+            {
+                json = await _js.InvokeAsync<string?>(
+                    "financeStorage.load",
+                    key
+                );
+            }
+            catch (JSException)
+            {
+                throw;
+            }
 
             if (string.IsNullOrEmpty(json))
                 return default;
@@ -41,19 +59,30 @@ namespace Finansim.Services
             return JsonSerializer.Deserialize<T>(json, _options);
         }
 
+        // Veri silme
         public async Task DeleteAsync(string key)
         {
-            await _js.InvokeVoidAsync(
-                "financeStorage.delete",
-                key
-            );
+            try
+            {
+                await _js.InvokeVoidAsync(
+                    "financeStorage.delete",
+                    key
+                );
+            }
+            catch (JSException)
+            {
+                throw;
+            }
         }
 
+        // Yedek dışa aktarma
         public async Task<string> ExportBackupAsync()
         {
             try
             {
-                return await _js.InvokeAsync<string>("financeStorage.exportBackup");
+                return await _js.InvokeAsync<string>(
+                    "financeStorage.exportBackup"
+                );
             }
             catch (JSException)
             {
@@ -61,11 +90,15 @@ namespace Finansim.Services
             }
         }
 
+        // Yedek içe aktarma
         public async Task ImportBackupAsync(Dictionary<string, string> rawData)
         {
             try
             {
-                await _js.InvokeVoidAsync("financeStorage.importBackup", rawData);
+                await _js.InvokeVoidAsync(
+                    "financeStorage.importBackup",
+                    rawData
+                );
             }
             catch (JSException)
             {
@@ -73,17 +106,21 @@ namespace Finansim.Services
             }
         }
 
+        // Yedek dosyasını indirme
         public async Task DownloadBackupAsync(string backupJson, string fileName)
         {
             try
             {
-                await _js.InvokeVoidAsync("financeStorage.downloadBackup", backupJson, fileName);
+                await _js.InvokeVoidAsync(
+                    "financeStorage.downloadBackup",
+                    backupJson,
+                    fileName
+                );
             }
             catch (JSException)
             {
                 throw;
             }
         }
-
     }
 }

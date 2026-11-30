@@ -217,3 +217,115 @@ try {
 } catch {
     document.documentElement.lang = "tr";
 }
+window.finansimGuide = {
+
+    overlay: null,
+
+    clear: function () {
+        if (this.overlay) {
+            this.overlay.remove();
+            this.overlay = null;
+        }
+    },
+
+    highlight: async function (selector) {
+
+        this.clear();
+
+        let element = null;
+
+        for (let i = 0; i < 30; i++) {
+            element = document.querySelector(selector);
+
+            if (element) break;
+
+            await new Promise(resolve => setTimeout(resolve, 150));
+        }
+
+        if (!element) {
+            console.warn("Guide target not found:", selector);
+            return false;
+        }
+
+        element.scrollIntoView({
+            behavior: "smooth",
+            block: "center",
+            inline: "nearest"
+        });
+
+        await new Promise(resolve => setTimeout(resolve, 500));
+
+        const rect = element.getBoundingClientRect();
+
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const padding = 8;
+
+        const left = Math.max(0, rect.left - padding);
+        const top = Math.max(0, rect.top - padding);
+        const right = Math.min(vw, rect.right + padding);
+        const bottom = Math.min(vh, rect.bottom + padding);
+
+        const overlay = document.createElement("div");
+
+        Object.assign(overlay.style, {
+            position: "fixed",
+            inset: "0",
+            zIndex: "3001",
+            pointerEvents: "none"
+        });
+
+        function createPanel(x, y, width, height) {
+            if (width <= 0 || height <= 0) return;
+
+            const panel = document.createElement("div");
+
+            Object.assign(panel.style, {
+                position: "fixed",
+                left: `${x}px`,
+                top: `${y}px`,
+                width: `${width}px`,
+                height: `${height}px`,
+                background: "rgba(5, 8, 12, 0.78)"
+            });
+
+            overlay.appendChild(panel);
+        }
+
+        // Üst
+        createPanel(0, 0, vw, top);
+
+        // Alt
+        createPanel(0, bottom, vw, vh - bottom);
+
+        // Sol
+        createPanel(0, top, left, bottom - top);
+
+        // Sağ
+        createPanel(right, top, vw - right, bottom - top);
+
+        // Altın sarısı çerçeve
+        const border = document.createElement("div");
+
+        Object.assign(border.style, {
+            position: "fixed",
+            left: `${left}px`,
+            top: `${top}px`,
+            width: `${right - left}px`,
+            height: `${bottom - top}px`,
+            border: "2px solid #e8c264",
+            borderRadius: "14px",
+            boxSizing: "border-box",
+            boxShadow: "0 0 12px rgba(232, 194, 100, 0.18)"
+        });
+
+        overlay.appendChild(border);
+
+        document.body.appendChild(overlay);
+
+        this.overlay = overlay;
+
+        return true;
+    }
+};
+  

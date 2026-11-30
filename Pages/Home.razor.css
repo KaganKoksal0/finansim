@@ -1420,3 +1420,13 @@ footer.home-footer {
         align-self: flex-end;
     }
 }
+.transaction-icon svg {
+    display: block;
+    width: 21px;
+    height: 21px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}

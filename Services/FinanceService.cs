@@ -404,31 +404,72 @@ namespace Finansim.Services
                 ?? "Kredi kartı";
         }
 
-        public DateTime? GetNextPaymentDate()
-        {
-            DateTime today = DateTime.Today;
-            var nextDates = new List<DateTime>();
+private DateTime? GetNextPaymentDateForCard(CreditCard card)
+{
+    DateTime today = DateTime.Today;
 
-            foreach (var card in _settings.CreditCards)
-            {
-                int day = card.PaymentDate?.Day ?? card.PaymentDay;
-                if (day < 1 || day > 31)
-                    continue;
+    int day = card.PaymentDate?.Day ?? card.PaymentDay;
 
-                int thisMonthDay = Math.Min(day, DateTime.DaysInMonth(today.Year, today.Month));
-                DateTime candidate = new(today.Year, today.Month, thisMonthDay);
+    if (day < 1 || day > 31)
+        return null;
 
-                if (candidate < today)
-                {
-                    DateTime nextMonth = today.AddMonths(1);
-                    int nextDay = Math.Min(day, DateTime.DaysInMonth(nextMonth.Year, nextMonth.Month));
-                    candidate = new DateTime(nextMonth.Year, nextMonth.Month, nextDay);
-                }
-
-                nextDates.Add(candidate);
-            }
-
-            return nextDates.Count == 0 ? null : nextDates.Min();
-        }
+    // Kayıtlı tam ödeme tarihi henüz gelmediyse onu kullan.
+    if (card.PaymentDate.HasValue &&
+        card.PaymentDate.Value.Date >= today)
+    {
+        return card.PaymentDate.Value.Date;
     }
+
+    // Ödeme tarihi geçmişse bir sonraki dönemi hesapla.
+    int currentMonthDay = Math.Min(
+        day,
+        DateTime.DaysInMonth(today.Year, today.Month)
+    );
+
+    DateTime candidate = new(
+        today.Year,
+        today.Month,
+        currentMonthDay
+    );
+
+    if (candidate < today)
+    {
+        DateTime nextMonth = today.AddMonths(1);
+
+        int nextDay = Math.Min(
+            day,
+            DateTime.DaysInMonth(nextMonth.Year, nextMonth.Month)
+        );
+
+        candidate = new DateTime(
+            nextMonth.Year,
+            nextMonth.Month,
+            nextDay
+        );
+    }
+
+    return candidate;
+}
+
+public DateTime? GetNextPaymentDate()
+{
+    return _settings.CreditCards
+        .Select(GetNextPaymentDateForCard)
+        .Where(x => x.HasValue)
+        .Min();
+}
+
+public decimal GetPaymentAmountForNextDueDate()
+{
+    DateTime? nextDate = GetNextPaymentDate();
+
+    if (!nextDate.HasValue)
+        return 0m;
+
+    return _settings.CreditCards
+        .Where(card =>
+            GetNextPaymentDateForCard(card)?.Date ==
+            nextDate.Value.Date)
+        .Sum(card => card.PaymentAmount);
+}    }
 }
