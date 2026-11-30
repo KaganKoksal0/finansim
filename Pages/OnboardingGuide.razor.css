@@ -413,4 +413,58 @@
         margin-top: 3px !important;
         padding-top: 4px !important;
     }
+}/* BİLGİSAYARDA KOMPAKT REHBER */
+@media screen and (min-width: 601px) {
+
+    .guide-tour-card {
+        width: min(350px, calc(100vw - 44px));
+        max-height: min(calc(100dvh - 44px), 480px);
+
+        padding: 18px;
+        border-radius: 17px;
+    }
+
+    .guide-card-header {
+        margin-bottom: 10px;
+    }
+
+    .guide-progress-track {
+        margin-bottom: 15px;
+    }
+
+    .guide-card-content {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+    }
+
+    .guide-card-content h2 {
+        font-size: 20px;
+        margin-bottom: 8px;
+    }
+
+    .guide-card-content > p {
+        font-size: 12px;
+        line-height: 1.5;
+    }
+
+    .guide-action-box {
+        margin-top: 13px;
+        padding: 11px;
+        gap: 5px;
+        font-size: 12px;
+    }
+
+    .guide-card-footer {
+        margin-top: 15px;
+        padding-top: 12px;
+        gap: 8px;
+    }
+
+    .guide-skip,
+    .guide-previous,
+    .guide-next {
+        padding: 8px 11px;
+        font-size: 11px;
+    }
 }
