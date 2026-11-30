@@ -135,12 +135,21 @@ window.finansimGuide = {
             return false;
         }
 
-        // Preserve the existing quick scroll-to-target behavior.
-        element.scrollIntoView({
-            behavior: "smooth",
-            block: "center",
-            inline: "nearest"
-        });
+      const rectBefore = element.getBoundingClientRect();
+
+const isVisible =
+    rectBefore.top >= 0 &&
+    rectBefore.bottom <= window.innerHeight;
+
+if (!isVisible) {
+    element.scrollIntoView({
+        behavior: "smooth",
+        block: "nearest",
+        inline: "nearest"
+    });
+
+    await new Promise(resolve => setTimeout(resolve, 250));
+}  ;
 
         await delay(80);
         let previousRect = null;

@@ -262,35 +262,33 @@
 
 @media screen and (max-width: 600px) {
 
-    .guide-tour-card {
-        position: fixed !important;
+   .guide-tour-card {
+    position: fixed !important;
 
-        top: auto !important;
-        left: auto !important;
-        right: 12px !important;
-        bottom: max(12px, env(safe-area-inset-bottom)) !important;
+    top: auto !important;
+    left: 12px !important;
+    right: 12px !important;
+    bottom: max(12px, env(safe-area-inset-bottom)) !important;
 
-        width: min(320px, calc(100vw - 20px)) !important;
-        max-width: 320px !important;
+    width: auto !important;
+    max-width: none !important;
 
-        height: auto !important;
-        min-height: 0 !important;
-        max-height: 33dvh !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: 33dvh !important;
 
-        box-sizing: border-box !important;
+    box-sizing: border-box !important;
 
-        display: flex !important;
-        flex-direction: column !important;
-        gap: 5px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 5px !important;
 
-        padding: 10px 12px !important;
+    padding: 10px 12px !important;
+    border-radius: 15px !important;
 
-        border-radius: 15px !important;
-
-        overflow: hidden !important;
-        transform: none;
-    }
-
+    overflow: hidden !important;
+    transform: none;
+}
     .guide-card-header {
         flex: 0 0 auto;
         margin-bottom: 2px !important;
@@ -401,9 +399,9 @@
 /* ÇOK KISA TELEFON EKRANLARI */
 
 @media screen and (max-width: 600px) and (max-height: 700px) {
-    .guide-tour-card {
-        max-height: 36dvh !important;
-    }
+  .guide-tour-card {
+    max-height: 36dvh !important;
+  }
 
     .guide-card-content h2 {
         font-size: 14px !important;
