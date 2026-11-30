@@ -35,7 +35,6 @@
     stroke-linejoin: round;
 }
 
-
 .guide-shade {
     position: fixed;
     inset: 0;
@@ -45,7 +44,6 @@
     pointer-events: none;
 }
 
-
 .guide-tour-card {
     position: fixed;
     right: 22px;
@@ -53,9 +51,12 @@
 
     z-index: 3002;
 
+    display: flex;
+    flex-direction: column;
+
     width: min(430px, calc(100vw - 36px));
-    max-height: calc(100dvh - 44px);
-    overflow-y: auto;
+    max-height: min(calc(100dvh - 44px), 680px);
+    overflow: hidden;
 
     padding: 25px;
 
@@ -70,7 +71,6 @@
     animation: guide-appear 0.25s ease;
 }
 
-
 @keyframes guide-appear {
     from {
         opacity: 0;
@@ -83,12 +83,12 @@
     }
 }
 
-
 .guide-card-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
     margin-bottom: 17px;
+    flex: 0 0 auto;
 }
 
 .guide-brand {
@@ -104,7 +104,6 @@
     font-size: 12px;
 }
 
-
 .guide-close {
     width: 32px;
     height: 32px;
@@ -119,7 +118,6 @@
     cursor: pointer;
 }
 
-
 .guide-progress-track {
     height: 4px;
     overflow: hidden;
@@ -127,6 +125,7 @@
 
     border-radius: 10px;
     background: #303844;
+    flex: 0 0 auto;
 }
 
 .guide-progress-fill {
@@ -136,6 +135,9 @@
     transition: width 0.3s ease;
 }
 
+.guide-card-content {
+    min-height: 0;
+}
 
 .guide-page-label {
     display: inline-block;
@@ -146,7 +148,6 @@
     font-weight: 800;
     letter-spacing: 1.5px;
 }
-
 
 .guide-card-content h2 {
     margin: 0 0 12px;
@@ -164,7 +165,6 @@
     font-size: 14px;
     line-height: 1.75;
 }
-
 
 .guide-action-box {
     display: flex;
@@ -191,7 +191,6 @@
     color: #d1d8e0;
 }
 
-
 .guide-card-footer {
     display: flex;
     align-items: center;
@@ -202,8 +201,8 @@
     padding-top: 18px;
 
     border-top: 1px solid rgba(255,255,255,0.08);
+    flex: 0 0 auto;
 }
-
 
 .guide-buttons {
     display: flex;
@@ -239,41 +238,126 @@
     color: #191b20;
 }
 
-
+/* MOBİL TASARIM */
 @media (max-width: 520px) {
 
     .guide-tour-card {
+        left: 12px;
         right: 12px;
-        bottom: max(12px, env(safe-area-inset-bottom));
-        width: calc(100vw - 24px);
+        bottom: max(10px, env(safe-area-inset-bottom));
 
-        padding: 21px 18px;
-        border-radius: 18px;
+        width: auto;
+
+        max-height: 45dvh;
+
+        padding: 13px 14px;
+        border-radius: 16px;
+
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    .guide-card-header {
+        margin-bottom: 8px;
+    }
+
+    .guide-brand {
+        font-size: 10px;
+        letter-spacing: 1.5px;
+    }
+
+    .guide-step-count {
+        font-size: 11px;
+    }
+
+    .guide-close {
+        width: 27px;
+        height: 27px;
+        font-size: 19px;
+    }
+
+    .guide-progress-track {
+        margin-bottom: 11px;
+    }
+
+    /* Yalnızca açıklama bölümü kaydırılır. */
+    .guide-card-content {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
+    }
+
+    .guide-page-label {
+        margin-bottom: 5px;
+        font-size: 9px;
+        letter-spacing: 1px;
     }
 
     .guide-card-content h2 {
-        font-size: 21px;
+        font-size: 17px;
+        line-height: 1.25;
+        margin-bottom: 6px;
     }
 
     .guide-card-content > p {
-        font-size: 13px;
+        font-size: 12px;
+        line-height: 1.45;
+    }
+
+    .guide-action-box {
+        margin-top: 9px;
+        padding: 9px 10px;
+        gap: 4px;
+
+        font-size: 11px;
+        line-height: 1.45;
     }
 
     .guide-card-footer {
-        align-items: stretch;
-        flex-direction: column-reverse;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+
+        gap: 6px;
+        margin-top: 10px;
+        padding-top: 9px;
     }
 
     .guide-buttons {
-        width: 100%;
+        width: auto;
+        gap: 6px;
     }
 
+    .guide-skip,
     .guide-previous,
     .guide-next {
-        flex: 1;
+        padding: 9px 10px;
+        font-size: 11px;
+        white-space: nowrap;
     }
 
     .guide-skip {
-        padding: 8px;
+        padding-left: 2px;
+        padding-right: 2px;
+    }
+}
+
+/* Kısa ekranlı telefonlar */
+@media (max-width: 520px) and (max-height: 700px) {
+
+    .guide-tour-card {
+        max-height: 48dvh;
+    }
+
+    .guide-card-content h2 {
+        font-size: 16px;
+    }
+
+    .guide-card-footer {
+        margin-top: 7px;
+        padding-top: 7px;
     }
 }
