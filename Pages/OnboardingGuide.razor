@@ -1037,6 +1037,15 @@ new GuideStep(
 
     }
 
+    // Keep guide navigation inside the GitHub Pages project path (/finansim/).
+    // Locally, Nav.BaseUri remains the localhost root, so local navigation is unchanged.
+    private string ToAppRoute(string route)
+    {
+        string relativeRoute = route.TrimStart('/');
+        return new System.Uri(new System.Uri(Nav.BaseUri), relativeRoute).ToString();
+    }
+
+
 
 
     private int highlightRequestVersion;
@@ -1069,7 +1078,7 @@ new GuideStep(
             {
                 await ClearGuideOverlayAsync();
                 await SaveStepAsync();
-                Nav.NavigateTo(CurrentStep.Route);
+                Nav.NavigateTo(ToAppRoute(CurrentStep.Route));
                 return;
             }
 
@@ -1180,7 +1189,7 @@ private async Task OpenGuideAsync()
     if (CurrentPath != CurrentStep.Route)
     {
         await ClearGuideOverlayAsync();
-        Nav.NavigateTo(CurrentStep.Route);
+        Nav.NavigateTo(ToAppRoute(CurrentStep.Route));
     }
     else
     {
@@ -1203,7 +1212,7 @@ private async Task NextStepAsync()
     if (CurrentPath != CurrentStep.Route)
     {
         await ClearGuideOverlayAsync();
-        Nav.NavigateTo(CurrentStep.Route);
+        Nav.NavigateTo(ToAppRoute(CurrentStep.Route));
         return;
     }
 
@@ -1222,7 +1231,7 @@ private async Task PreviousStepAsync()
     if (CurrentPath != CurrentStep.Route)
     {
         await ClearGuideOverlayAsync();
-        Nav.NavigateTo(CurrentStep.Route);
+        Nav.NavigateTo(ToAppRoute(CurrentStep.Route));
     }
     else
     {
@@ -1305,7 +1314,7 @@ private async Task CompleteGuideAsync()
 
     {
 
-        Nav.NavigateTo("/");
+        Nav.NavigateTo(ToAppRoute("/"));
 
         return;
 
